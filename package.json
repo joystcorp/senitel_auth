@@ -1,0 +1,19 @@
+{
+  "name": "auth-system",
+  "version": "1.0.0",
+  "description": "Complete Authentication System",
+  "main": "api/auth.js",
+  "scripts": {
+    "dev": "node api/auth.js",
+    "start": "node api/auth.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongoose": "^7.5.0",
+    "cors": "^2.8.5",
+    "bcryptjs": "^2.4.3"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

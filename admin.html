@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication System - Admin Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #1a237e;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin-bottom: 10px;
+        }
+        
+        .api-status {
+            background: #4caf50;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        
+        .api-status.disconnected {
+            background: #f44336;
+        }
+        
+        .tabs {
+            display: flex;
+            background-color: #f1f1f1;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            background-color: #f1f1f1;
+            border: none;
+            outline: none;
+            transition: 0.3s;
+            font-size: 16px;
+            font-weight: 500;
+            flex: 1;
+            text-align: center;
+        }
+        
+        .tab:hover {
+            background-color: #ddd;
+        }
+        
+        .tab.active {
+            background-color: white;
+            border-bottom: 3px solid #2575fc;
+            color: #2575fc;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        button {
+            background-color: #2575fc;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: 0.3s;
+            width: 100%;
+        }
+        
+        button:hover {
+            background-color: #1a68e8;
+        }
+        
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            border-left: 4px solid #2575fc;
+            word-break: break-all;
+        }
+        
+        .result.success {
+            border-left-color: #4caf50;
+            background-color: #f1f8e9;
+        }
+        
+        .result.error {
+            border-left-color: #f44336;
+            background-color: #ffebee;
+        }
+        
+        .users-list {
+            margin-top: 20px;
+        }
+        
+        .user-item {
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .user-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .action-btn {
+            padding: 8px 15px;
+            border-radius: 4px;
+            font-size: 14px;
+            width: auto;
+        }
+        
+        .reset-btn {
+            background-color: #ff9800;
+        }
+        
+        .ban-btn {
+            background-color: #f44336;
+        }
+        
+        .pause-btn {
+            background-color: #9e9e9e;
+        }
+        
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .active-status {
+            background-color: #4caf50;
+            color: white;
+        }
+        
+        .paused-status {
+            background-color: #ff9800;
+            color: white;
+        }
+        
+        .banned-status {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .search-box {
+            margin-bottom: 20px;
+        }
+        
+        .api-config {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Authentication System - Admin Panel</h1>
+            <div class="api-status" id="apiStatus">API: Checking...</div>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="openTab('user-tab')">Create User</button>
+            <button class="tab" onclick="openTab('key-tab')">Create License Key</button>
+            <button class="tab" onclick="openTab('manage-tab')">Manage Users/Keys</button>
+            <button class="tab" onclick="openTab('config-tab')">Configuration</button>
+        </div>
+        
+        <div id="user-tab" class="tab-content active">
+            <h2>Create User Account</h2>
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter username">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="text" id="password" placeholder="Enter password">
+            </div>
+            <div class="form-group">
+                <label for="user-expiry">Expiry Time</label>
+                <select id="user-expiry">
+                    <option value="1">1 Day</option>
+                    <option value="7">1 Week</option>
+                    <option value="30">1 Month</option>
+                    <option value="365">1 Year</option>
+                    <option value="lifetime">Lifetime</option>
+                </select>
+            </div>
+            <button onclick="createUser()" id="createUserBtn">Create User</button>
+            <div id="user-result" class="result" style="display: none;"></div>
+        </div>
+        
+        <div id="key-tab" class="tab-content">
+            <h2>Create License Key</h2>
+            <div class="form-group">
+                <label for="key-type">Key Type</label>
+                <select id="key-type" onchange="toggleCustomKey()">
+                    <option value="random">Generate Random Key</option>
+                    <option value="custom">Use Custom Key</option>
+                </select>
+            </div>
+            <div class="form-group" id="custom-key-group" style="display: none;">
+                <label for="custom-key">Custom Key</label>
+                <input type="text" id="custom-key" placeholder="Enter custom key">
+            </div>
+            <div class="form-group">
+                <label for="key-expiry">Validity</label>
+                <select id="key-expiry">
+                    <option value="1">1 Day</option>
+                    <option value="7">1 Week</option>
+                    <option value="30">1 Month</option>
+                    <option value="365">1 Year</option>
+                    <option value="lifetime">Lifetime</option>
+                </select>
+            </div>
+            <button onclick="createKey()" id="createKeyBtn">Create License Key</button>
+            <div id="key-result" class="result" style="display: none;"></div>
+        </div>
+        
+        <div id="manage-tab" class="tab-content">
+            <h2>Manage Users & License Keys</h2>
+            <div class="search-box">
+                <input type="text" id="search" placeholder="Search by username, key or HWID" oninput="searchItems()">
+            </div>
+            <div class="users-list" id="users-list">
+                <div class="loading">Loading data...</div>
+            </div>
+        </div>
+        
+        <div id="config-tab" class="tab-content">
+            <h2>API Configuration</h2>
+            <div class="api-config">
+                <div class="form-group">
+                    <label for="api-url">Backend API URL</label>
+                    <input type="text" id="api-url" placeholder="https://your-app.vercel.app">
+                </div>
+                <button onclick="saveConfig()">Save Configuration</button>
+            </div>
+            
+            <div class="result">
+                <h3>C++ Integration Code:</h3>
+                <pre><code>// API Base URL
+std::string API_BASE = "<span id="api-url-display">https://your-app.vercel.app</span>";
+
+// Example login function
+bool LoginUser(const std::string& username, const std::string& password) {
+    // Use the API endpoints:
+    // - /loginUser (for username/password)
+    // - /activateKey (for license keys)
+    return true;
+}</code></pre>
+                <button onclick="copyCode()" style="width: auto; margin-top: 10px;">Copy C++ Code</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        let API_BASE = localStorage.getItem('api_url') || 'https://your-app.vercel.app';
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('api-url').value = API_BASE;
+            document.getElementById('api-url-display').textContent = API_BASE;
+            checkAPIStatus();
+            loadManageData();
+        });
+
+        // Tab navigation
+        function openTab(tabName) {
+            const tabs = document.getElementsByClassName('tab-content');
+            for (let i = 0; i < tabs.length; i++) {
+                tabs[i].classList.remove('active');
+            }
+            
+            const tabButtons = document.getElementsByClassName('tab');
+            for (let i = 0; i < tabButtons.length; i++) {
+                tabButtons[i].classList.remove('active');
+            }
+            
+            document.getElementById(tabName).classList.add('active');
+            event.currentTarget.classList.add('active');
+            
+            if (tabName === 'manage-tab') {
+                loadManageData();
+            }
+        }
+
+        // Show/hide custom key input
+        function toggleCustomKey() {
+            const customKeyGroup = document.getElementById('custom-key-group');
+            if (document.getElementById('key-type').value === 'custom') {
+                customKeyGroup.style.display = 'block';
+            } else {
+                customKeyGroup.style.display = 'none';
+            }
+        }
+
+        // Check API status
+        async function checkAPIStatus() {
+            try {
+                const response = await fetch(API_BASE + '/health');
+                const result = await response.json();
+                
+                if (result.success) {
+                    document.getElementById('apiStatus').textContent = 'API: Connected';
+                    document.getElementById('apiStatus').classList.remove('disconnected');
+                } else {
+                    throw new Error('API not healthy');
+                }
+            } catch (error) {
+                document.getElementById('apiStatus').textContent = 'API: Disconnected';
+                document.getElementById('apiStatus').classList.add('disconnected');
+            }
+        }
+
+        // Save configuration
+        function saveConfig() {
+            API_BASE = document.getElementById('api-url').value;
+            if (!API_BASE.startsWith('http')) {
+                API_BASE = 'https://' + API_BASE;
+            }
+            if (API_BASE.endsWith('/')) {
+                API_BASE = API_BASE.slice(0, -1);
+            }
+            localStorage.setItem('api_url', API_BASE);
+            document.getElementById('api-url-display').textContent = API_BASE;
+            checkAPIStatus();
+            alert('Configuration saved successfully!');
+        }
+
+        // Create user function
+        async function createUser() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const expiry = document.getElementById('user-expiry').value;
+            
+            if (!username || !password) {
+                alert('Please enter both username and password');
+                return;
+            }
+            
+            const btn = document.getElementById('createUserBtn');
+            btn.disabled = true;
+            btn.textContent = 'Creating...';
+            
+            const data = {
+                username: username,
+                password: password,
+                expiryDays: expiry
+            };
+            
+            try {
+                const response = await fetch(API_BASE + '/createUser', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                const resultDiv = document.getElementById('user-result');
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <strong>✓ User created successfully!</strong><br>
+                        Username: ${username}<br>
+                        Password: ${password}<br>
+                        Expiry: ${document.getElementById('user-expiry').options[document.getElementById('user-expiry').selectedIndex].text}
+                    `;
+                    resultDiv.className = 'result success';
+                    resultDiv.style.display = 'block';
+                    
+                    // Clear form
+                    document.getElementById('username').value = '';
+                    document.getElementById('password').value = '';
+                    
+                    // Reload manage data
+                    loadManageData();
+                } else {
+                    resultDiv.innerHTML = `
+                        <strong>✗ Error: ${result.message}</strong>
+                    `;
+                    resultDiv.className = 'result error';
+                    resultDiv.style.display = 'block';
+                }
+            } catch (error) {
+                const resultDiv = document.getElementById('user-result');
+                resultDiv.innerHTML = `
+                    <strong>✗ Network error: Please check API URL</strong>
+                `;
+                resultDiv.className = 'result error';
+                resultDiv.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Create User';
+            }
+        }
+
+        // Create key function
+        async function createKey() {
+            const keyType = document.getElementById('key-type').value;
+            let custom_key = null;
+            
+            if (keyType === 'custom') {
+                custom_key = document.getElementById('custom-key').value;
+                if (!custom_key) {
+                    alert('Please enter a custom key');
+                    return;
+                }
+            }
+            
+            const expiry = document.getElementById('key-expiry').value;
+            
+            const btn = document.getElementById('createKeyBtn');
+            btn.disabled = true;
+            btn.textContent = 'Creating...';
+            
+            const data = {
+                expiryDays: expiry,
+                customKey: custom_key
+            };
+            
+            try {
+                const response = await fetch(API_BASE + '/createKey', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                const resultDiv = document.getElementById('key-result');
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <strong>✓ License key created successfully!</strong><br>
+                        Key: ${result.licenseKey}<br>
+                        Validity: ${document.getElementById('key-expiry').options[document.getElementById('key-expiry').selectedIndex].text}
+                    `;
+                    resultDiv.className = 'result success';
+                    resultDiv.style.display = 'block';
+                    
+                    // Clear form
+                    document.getElementById('custom-key').value = '';
+                    
+                    // Reload manage data
+                    loadManageData();
+                } else {
+                    resultDiv.innerHTML = `
+                        <strong>✗ Error: ${result.message}</strong>
+                    `;
+                    resultDiv.className = 'result error';
+                    resultDiv.style.display = 'block';
+                }
+            } catch (error) {
+                const resultDiv = document.getElementById('key-result');
+                resultDiv.innerHTML = `
+                    <strong>✗ Network error: Please check API URL</strong>
+                `;
+                resultDiv.className = 'result error';
+                resultDiv.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Create License Key';
+            }
+        }
+
+        // Load manage data
+        async function loadManageData() {
+            const usersList = document.getElementById('users-list');
+            usersList.innerHTML = '<div class="loading">Loading data...</div>';
+            
+            try {
+                const response = await fetch(API_BASE + '/getData');
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayManageData(result.users, result.licenses);
+                } else {
+                    usersList.innerHTML = '<div style="text-align: center; color: red; padding: 20px;">Failed to load data: ' + result.message + '</div>';
+                }
+            } catch (error) {
+                usersList.innerHTML = '<div style="text-align: center; color: red; padding: 20px;">Failed to load data. Please check API configuration.</div>';
+            }
+        }
+
+        // Display manage data
+        function displayManageData(users, licenses) {
+            const usersList = document.getElementById('users-list');
+            
+            if (users.length === 0 && licenses.length === 0) {
+                usersList.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No users or keys found.</div>';
+                return;
+            }
+            
+            let html = '';
+            
+            // Users section
+            if (users.length > 0) {
+                html += '<h3>Users (' + users.length + ')</h3>';
+                users.forEach(user => {
+                    const expiry = user.expiryDate === '9999-12-31T00:00:00.000Z' ? 'Lifetime' : new Date(user.expiryDate).toLocaleDateString();
+                    const statusClass = user.status === 'active' ? 'active-status' : 
+                                      user.status === 'paused' ? 'paused-status' : 'banned-status';
+                    
+                    html += `
+                        <div class="user-item">
+                            <div class="user-info">
+                                <strong>${user.username}</strong><br>
+                                HWID: ${user.hwid || 'Not set'} | 
+                                Expiry: ${expiry} |
+                                Created: ${new Date(user.createdAt).toLocaleDateString()} |
+                                Status: <span class="status-badge ${statusClass}">${user.status}</span>
+                            </div>
+                            <div class="user-actions">
+                                <button class="action-btn reset-btn" onclick="resetHWID('${user.id}', 'user')">Reset HWID</button>
+                                <button class="action-btn pause-btn" onclick="toggleStatus('${user.id}', 'user')">
+                                    ${user.status === 'paused' ? 'Resume' : 'Pause'}
+                                </button>
+                                <button class="action-btn ban-btn" onclick="toggleBan('${user.id}', 'user')">
+                                    ${user.status === 'banned' ? 'Unban' : 'Ban'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            // Keys section
+            if (licenses.length > 0) {
+                html += '<h3 style="margin-top: 30px;">License Keys (' + licenses.length + ')</h3>';
+                licenses.forEach(license => {
+                    const expiry = license.expiryDate === '9999-12-31T00:00:00.000Z' ? 'Lifetime' : new Date(license.expiryDate).toLocaleDateString();
+                    const statusClass = license.status === 'active' ? 'active-status' : 
+                                      license.status === 'paused' ? 'paused-status' : 'banned-status';
+                    
+                    html += `
+                        <div class="user-item">
+                            <div class="user-info">
+                                <strong>${license.licenseKey}</strong><br>
+                                HWID: ${license.hwid || 'Not set'} | 
+                                Expiry: ${expiry} |
+                                Created: ${new Date(license.createdAt).toLocaleDateString()} |
+                                Status: <span class="status-badge ${statusClass}">${license.status}</span>
+                            </div>
+                            <div class="user-actions">
+                                <button class="action-btn reset-btn" onclick="resetHWID('${license.id}', 'key')">Reset HWID</button>
+                                <button class="action-btn pause-btn" onclick="toggleStatus('${license.id}', 'key')">
+                                    ${license.status === 'paused' ? 'Resume' : 'Pause'}
+                                </button>
+                                <button class="action-btn ban-btn" onclick="toggleBan('${license.id}', 'key')">
+                                    ${license.status === 'banned' ? 'Unban' : 'Ban'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            usersList.innerHTML = html;
+        }
+
+        // Management functions
+        async function resetHWID(id, type) {
+            if (!confirm('Are you sure you want to reset HWID?')) return;
+            
+            const data = {
+                action: 'reset_hwid',
+                id: id,
+                type: type
+            };
+            
+            try {
+                const response = await fetch(API_BASE + '/manage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    alert('HWID reset successfully');
+                    loadManageData();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                alert('Network error: Please check API connection');
+            }
+        }
+
+        async function toggleStatus(id, type) {
+            const data = {
+                action: 'toggle_status',
+                id: id,
+                type: type
+            };
+            
+            try {
+                const response = await fetch(API_BASE + '/manage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    loadManageData();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                alert('Network error: Please check API connection');
+            }
+        }
+
+        async function toggleBan(id, type) {
+            const data = {
+                action: 'toggle_ban',
+                id: id,
+                type: type
+            };
+            
+            try {
+                const response = await fetch(API_BASE + '/manage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    loadManageData();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                alert('Network error: Please check API connection');
+            }
+        }
+
+        // Search function
+        function searchItems() {
+            const searchTerm = document.getElementById('search').value.toLowerCase();
+            const items = document.getElementsByClassName('user-item');
+            
+            for (let i = 0; i < items.length; i++) {
+                const text = items[i].textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    items[i].style.display = 'flex';
+                } else {
+                    items[i].style.display = 'none';
+                }
+            }
+        }
+
+        // Copy code function
+        function copyCode() {
+            const code = `// API Base URL
+std::string API_BASE = "${API_BASE}";
+
+// Example login function
+bool LoginUser(const std::string& username, const std::string& password) {
+    // Implementation here
+    return true;
+}`;
+
+            navigator.clipboard.writeText(code).then(() => {
+                alert('C++ code copied to clipboard!');
+            });
+        }
+    </script>
+</body>
+</html>

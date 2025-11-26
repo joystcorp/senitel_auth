@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/*.js",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/createUser",
+      "dest": "/api/createUser.js"
+    },
+    {
+      "src": "/createKey", 
+      "dest": "/api/createKey.js"
+    },
+    {
+      "src": "/loginUser",
+      "dest": "/api/loginUser.js"
+    },
+    {
+      "src": "/activateKey",
+      "dest": "/api/activateKey.js"
+    },
+    {
+      "src": "/getData",
+      "dest": "/api/getData.js"
+    },
+    {
+      "src": "/manage",
+      "dest": "/api/manage.js"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/api/auth.js"
+    }
+  ]
+}
